@@ -36,12 +36,6 @@ class Error(nn.Module, ABC):
 
         self.scale_by_number_of_atoms = scale_by_number_of_atoms
 
-        # self.scale_by_number_of_atoms = (
-        #     self._scale_by_number_of_atoms
-        #     if scale_by_number_of_atoms
-        #     else lambda error, atomic_subsystem_counts, prefactor=1: error
-        # )
-
     @abstractmethod
     def calculate_error(
         self,
@@ -55,14 +49,20 @@ class Error(nn.Module, ABC):
 
     @staticmethod
     def calculate_squared_error(
-        predicted_tensor: torch.Tensor, reference_tensor: torch.Tensor
+        predicted_tensor: torch.Tensor,
+        reference_tensor: torch.Tensor,
+        sum_dim: bool = False,
     ) -> torch.Tensor:
         """
         Calculates the squared error between the predicted and true values.
         """
+
         squared_diff = (predicted_tensor - reference_tensor).pow(2)
-        error = squared_diff.sum(dim=1, keepdim=True)
-        return error
+        if sum_dim:
+            error = squared_diff.sum(dim=1, keepdim=True)
+            return error
+        else:
+            return squared_diff
 
     @staticmethod
     def _scale_by_number_of_atoms(
@@ -100,7 +100,11 @@ class ForceSquaredError(Error):
         per_atom_reference: torch.Tensor,
     ) -> torch.Tensor:
         """Computes the per-atom squared error."""
-        return self.calculate_squared_error(per_atom_prediction, per_atom_reference)
+        return self.calculate_squared_error(
+            per_atom_prediction,
+            per_atom_reference,
+            sum_dim=self.scale_by_number_of_atoms,
+        )
 
     def forward(
         self,
@@ -169,7 +173,11 @@ class EnergySquaredError(Error):
         per_system_reference: torch.Tensor,
     ) -> torch.Tensor:
         """Computes the per-system squared error."""
-        return self.calculate_squared_error(per_system_prediction, per_system_reference)
+        return self.calculate_squared_error(
+            per_system_prediction,
+            per_system_reference,
+            sum_dim=self.scale_by_number_of_atoms,
+        )
 
     def forward(
         self,
@@ -222,7 +230,11 @@ class PerAtomError(Error):
         per_atom_reference: torch.Tensor,
     ) -> torch.Tensor:
         """Computes the per-atom squared error."""
-        return self.calculate_squared_error(per_atom_prediction, per_atom_reference)
+        return self.calculate_squared_error(
+            per_atom_prediction,
+            per_atom_reference,
+            sum_dim=self.scale_by_number_of_atoms,
+        )
 
     def forward(
         self,
@@ -289,7 +301,11 @@ class PerAtomChargeError(Error):
         per_atom_reference: torch.Tensor,
     ) -> torch.Tensor:
         """Computes the per-atom squared error."""
-        return self.calculate_squared_error(per_atom_prediction, per_atom_reference)
+        return self.calculate_squared_error(
+            per_atom_prediction,
+            per_atom_reference,
+            sum_dim=self.scale_by_number_of_atoms,
+        )
 
     def forward(
         self,
@@ -356,7 +372,9 @@ class TotalChargeError(Error):
     ) -> torch.Tensor:
 
         return self.calculate_squared_error(
-            total_charge_predict, total_charge_true
+            total_charge_predict,
+            total_charge_true,
+            sum_dim=self.scale_by_number_of_atoms,
         )  # shape: [batch_size, 1]
 
     def forward(

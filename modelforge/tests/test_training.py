@@ -761,6 +761,18 @@ def test_loss(single_batch_with_batchsize, prep_temp_dir, dataset_temp_dir):
     # compare to reference value obtained from Loss class
     ref = torch.mean(loss_output["per_system_energy"])
     assert torch.allclose(ref, E_loss)
+
+    # check to be if consistent with torchmetrics which are what is used for val/test
+    from torchmetrics.regression import MeanAbsoluteError, MeanSquaredError
+    from torchmetrics import MetricCollection
+
+    metric = MetricCollection([MeanSquaredError(squared=True)])
+
+    metric.update(
+        prediction["per_system_energy_predict"], prediction["per_system_energy_true"]
+    )
+    value = metric.compute()
+    assert torch.allclose(value["MeanSquaredError"], ref)
     E_loss = torch.mean(
         (
             (
@@ -769,18 +781,24 @@ def test_loss(single_batch_with_batchsize, prep_temp_dir, dataset_temp_dir):
             ).pow(2)
         )
     )
-    # compare to reference evalue obtained from Loos class
+    # compare to reference value obtained from Loos class
 
     ref = torch.mean(loss_output["per_system_energy_normalized"])
     assert torch.allclose(ref, E_loss)
+    metric = MetricCollection([MeanSquaredError(squared=True)])
+
+    metric.update(
+        prediction["per_system_energy_normalized_predict"],
+        prediction["per_system_energy_normalized_true"],
+    )
+    value = metric.compute()
+    assert torch.allclose(value["MeanSquaredError"], E_loss)
 
     # --------------------------------------------- #
     # now calculate F_loss
     per_atom_force_squared_error = (
-        (prediction["per_atom_force_predict"] - prediction["per_atom_force_true"])
-        .pow(2)
-        .sum(dim=1, keepdim=True)
-    )
+        prediction["per_atom_force_predict"] - prediction["per_atom_force_true"]
+    ).pow(2)
 
     # # # Aggregate error per molecule
     # per_system_squared_error = torch.zeros_like(
@@ -799,6 +817,13 @@ def test_loss(single_batch_with_batchsize, prep_temp_dir, dataset_temp_dir):
 
     per_atom_force_mse = torch.mean(per_atom_force_squared_error)
     assert torch.allclose(torch.mean(loss_output["per_atom_force"]), per_atom_force_mse)
+    metric = MetricCollection([MeanSquaredError(squared=True)])
+
+    metric.update(
+        prediction["per_atom_force_predict"], prediction["per_atom_force_true"]
+    )
+    value = metric.compute()
+    assert torch.allclose(value["MeanSquaredError"], per_atom_force_mse)
 
     # --------------------------------------------- #
     # let's double check that the loss is calculated correctly

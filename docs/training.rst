@@ -254,7 +254,8 @@ Depending on the specified `loss_components`` section, the loss function can com
 
 The following keys can be used in the `loss_components` section. Note, to use these losses, corresponding known values need to be set within modelforge (see the dataset documentation for more details regarding defining the PropertyNames).  Each key is listed with corresponding properties that need to be defined in the dataset toml file:
 
-* `per_system_energy' -- corresponds to `E` in the property names defitinion.
+* `per_system_energy' -- corresponds to `E` in the property names definition
+* `per_system_energy_normalized' -- corresponds to `E1 in the property names definition, scaled by the number of atoms in the system.
 * `per_atom_force`  -- corresponds to `F` in the property names definition.
 * `per_system_total_charge` -- corresponds to `total_charge` in the property names definition.
 * `per_system_dipole_moment` -- corresponds to `dipole_moment` in the property names definition.
@@ -266,6 +267,8 @@ The design of the loss function is intrinsically linked to the structure of the 
 For each component in the loss, a weight must be specified in the `loss_weights` section of the training TOML file. The weights determine the relative importance of each component in the overall loss function. The loss function is then computed as a weighted sum of the individual components.
 
 The weights for the losses can also be changed during the training run by providing a target weight (i.e., the final weight) and a mixing step (i.e., the step size for the linear interpolation between the current and target weights). This is useful for gradually increasing/decreasing the importance of certain loss components during training, which can help stabilize the training process. Note, that the target weights and mixing steps are optional, and if not provided, the loss weights will remain constant throughout the training process. In the snippet below, only `per_system_dipole_moment` has a target weight and a mixing step defined, meaning that the weight for this component will be gradually increased from 0.1 to 1 by increments of 0.01 over the course of training, while the other components will remain at their initial weights.
+
+The total_loss is reported as the weighted sum of the individual components.
 
 .. code-block:: toml
 
@@ -282,6 +285,10 @@ The weights for the losses can also be changed during the training run by provid
 
     [training.loss_parameter.mixing_steps]
     per_system_dipole_moment= 0.01
+
+Note, even thought `per_system_energy` is likely most relevant to assessing the quality of the resulting potential , normalizing by the number of atoms in the system may better for training purposes.
+As such, it may be helpful to include  both `per_system_energy` and `per_system_energy_normalized` in the loss_components, but setting the weight to 0 for `per_system_energy` so it does not contribute.
+
 
 
 Predicting Short-Range Atomic Energies

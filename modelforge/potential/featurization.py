@@ -328,7 +328,8 @@ class FeaturizeInput(nn.Module):
                 scaling_factor = featurization_config[featurization]["scaling_factor"]
                 self.append_to_embedding_tensor.append(
                     AddPerMoleculeValue(
-                        key="per_system_spin_multiplicity", scale_factor=scaling_factor
+                        key="per_system_spin_multiplicity",
+                        scaling_factor=scaling_factor,
                     )
                 )
                 self.increase_dim_of_embedded_tensor += 1

@@ -1,0 +1,9 @@
+dataset_name: omol25
+latest: v_0
+v_0:
+  version: 0
+  notes: OMol25
+  dataset_download_url:
+  dataset_md5_checksum:
+  dataset_length:
+  dataset_filename:

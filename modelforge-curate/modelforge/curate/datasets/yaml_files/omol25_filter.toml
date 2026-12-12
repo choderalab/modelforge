@@ -1,0 +1,28 @@
+################
+[dataset]
+dataset_name = "omol25"
+################
+
+################
+[metadata]
+source_dataset = ["spice"]
+molecule_type = ["biomolecules"]
+
+
+[compound_property]
+[compound_property.elements]
+include = ["H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I"]
+
+[compound_property.total_charge]
+net_charge = [0]
+spin_multiplicity = [1]
+
+[compound_property.number_of_atoms]
+maximum_number_of_atoms = 256
+################
+
+
+################
+[number_of_configurations]
+minimum_number_of_configurations = 2
+################

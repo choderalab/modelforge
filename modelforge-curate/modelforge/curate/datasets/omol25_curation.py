@@ -7,8 +7,6 @@ import numpy as np
 from modelforge.curate import Record, SourceDataset
 from modelforge.curate.datasets.curation_baseclass import DatasetCuration
 
-# define eV
-unit.define("eV = elementary_charge * volt")
 
 class OMol25Curation(DatasetCuration):
     def __init__(
@@ -173,14 +171,15 @@ class OMol25Curation(DatasetCuration):
                         continue
 
                     data = row["data"]
+                    ev_to_kjmol = 96.485332125  # conversion factor
                     properties = [
                         Positions(
                             value=row["positions"].reshape(1, -1, 3), units="angstrom"
                         ),
-                        Energies(value=np.array([[row["energy"]]]), units=unit.eV),
+                        Energies(value=np.array([[row["energy"]]]) * ev_to_kjmol, units=unit.kilojoules_per_mole),
                         Forces(
-                            value=row["forces"].reshape(1, -1, 3),
-                            units=unit.eV / unit.angstrom,
+                            value=row["forces"].reshape(1, -1, 3) * ev_to_kjmol,
+                            units=unit.kilojoules_per_mole / unit.angstrom,
                         ),
                         TotalCharge(
                             value=np.array([[data["charge"]]]),

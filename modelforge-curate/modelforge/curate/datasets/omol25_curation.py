@@ -209,7 +209,7 @@ class OMol25Curation(DatasetCuration):
                         dataset.add_properties(
                             name=record_names[molecule_key], properties=properties
                         )
-                    env.close()
+            env.close()
 
         return dataset
 

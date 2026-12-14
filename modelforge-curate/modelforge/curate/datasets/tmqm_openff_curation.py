@@ -143,9 +143,10 @@ class tmQMOpenFFCuration(DatasetCuration):
         )
 
         ds = client.get_dataset_by_id(dataset_id)
-        qcportal_view_full_path = f"{qcportal_view_path}/{qcportal_view_filename}"
-        logger.debug(f"Using qcportal view file: {qcportal_view_full_path}")
-        ds.use_view_cache(qcportal_view_full_path)
+        if qcportal_view_filename is not None:
+            qcportal_view_full_path = f"{qcportal_view_path}/{qcportal_view_filename}"
+            logger.debug(f"Using qcportal view file: {qcportal_view_full_path}")
+            ds.use_view_cache(qcportal_view_full_path)
 
         # ds = client.get_dataset(dataset_type=dataset_type, dataset_name=dataset_name)
 
@@ -455,7 +456,7 @@ class tmQMOpenFFCuration(DatasetCuration):
 
         Returns
         -------
-        np.array
+        np.array]
             The spin multiplicity extracted from the log.
         """
 
@@ -476,8 +477,8 @@ class tmQMOpenFFCuration(DatasetCuration):
 
     def process(
         self,
-        qcportal_view_filename: str,
-        qcportal_view_path: str,
+        qcportal_view_filename: Optional[str] = None,
+        qcportal_view_path: Optional[str] = None,
         force_download: bool = False,
     ) -> None:
         """
@@ -485,10 +486,10 @@ class tmQMOpenFFCuration(DatasetCuration):
 
         Parameters
         ----------
-        qcportal_view_filename: str, required
+        qcportal_view_filename: str, Optional
             Name of the qcportal view file to use
-        qcportal_view_path: str, required
-            Path to the qcportal view file to use
+        qcportal_view_path: str, Optional
+            Path to the qcportal view file to use; required if qcportal_view_filename is not None
         force_download: bool, optional, default=False
             If the raw data_file is present in the local_cache_dir, the local copy will be used.
             If True, this will force the software to download the data again, even if present.
@@ -530,6 +531,11 @@ class tmQMOpenFFCuration(DatasetCuration):
 
         threads = []
         local_database_names = []
+
+        if qcportal_view_filename is not None:
+            assert (
+                qcportal_view_path is not None
+            ), "qcportal_view_path must be provided if qcportal_view_filename is not None"
 
         with tqdm() as pbar:
             pbar.total = 0

@@ -1,0 +1,29 @@
+# This toml file configs the pre-filtering of OMol25.
+# It applies on a per-record basis, meaning each record
+# needs to pass this filter before going into the
+# curated dataset.
+
+################
+[dataset]
+dataset_name = "omol25"
+################
+
+
+################
+[metadata]
+category = ["spice", "ani2x"]
+################
+
+
+################
+[compound_property]
+[compound_property.elements]
+include = ["H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I"]
+
+[compound_property.total_charge]
+total_charge = [0]
+spin_multiplicity = [1]
+
+[compound_property.number_of_atoms]
+maximum_number_of_atoms = 256
+################

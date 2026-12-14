@@ -15,13 +15,13 @@ class OMol25Curation(DatasetCuration):
             local_cache_dir: str = "./datasets_cache",
             version_select: str = "latest",
     ):
+        """Source dataset is in a shared directory, while the cache needs to stay local."""
         self.source_dataset_dir = source_dataset_dir
         super().__init__(
             dataset_name=dataset_name,
             local_cache_dir=local_cache_dir,
             version_select=version_select,
         )
-
 
     def _init_dataset_parameters(self):
         from importlib import resources
@@ -56,17 +56,24 @@ class OMol25Curation(DatasetCuration):
         with open(toml_file, "r") as file:
             self.dataset_filter = toml.load(file)
 
+        # the prefilter permitted elements should stay in this namespace
+        # the curation base class will handle another element filter when saving to hdf5
+        prefilter_permitted_elements = self.dataset_filter["compound_properties"]["elements"]["include"]
+        self._prefilter_permitted_atomic_numbers = self._convert_element_list_to_atomic_numbers(
+            prefilter_permitted_elements,
+        ).tolist()
+
         logger.debug(
             f"Dataset: {self.version_select} version: {data_inputs[self.version_select]["version"]}"
         )
 
-    def _pass_prefilter(self, record: Record) -> bool:
+    def _pass_prefilter(self, row: dict) -> bool:
         """
         Takes a record and verify if the record pass the pre-filtering criteria.
 
         Parameters
         ----------
-        record : Record
+        row : dict
             the record passed to the filters
         Returns
         -------

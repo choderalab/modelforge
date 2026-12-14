@@ -10,7 +10,7 @@ dataset_name = "omol25"
 
 ################
 [metadata]
-source_dataset = ["spice"]
+category = ["spice"]
 molecule_type = ["biomolecules"]
 
 

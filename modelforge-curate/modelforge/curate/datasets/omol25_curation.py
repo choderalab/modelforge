@@ -2,10 +2,13 @@ import os
 from loguru import logger
 
 from openff.units import unit
+import numpy as np
 
 from modelforge.curate import Record, SourceDataset
 from modelforge.curate.datasets.curation_baseclass import DatasetCuration
 
+# define eV
+unit.define("eV = elementary_charge * volt")
 
 class OMol25Curation(DatasetCuration):
     def __init__(
@@ -71,16 +74,16 @@ class OMol25Curation(DatasetCuration):
 
     def _pass_prefilter(self, row: dict) -> bool:
         """
-        Takes a record and verify if the record pass the pre-filtering criteria.
+        Takes a row of configuration and verify if the row pass the pre-filtering criteria.
 
         Parameters
         ----------
         row : dict
-            the record passed to the filters
+            the row passed to the filters
         Returns
         -------
         bool
-            if the record pass the pre-filtering criteria
+            if the row pass the pre-filtering criteria
         """
         metadata = self.dataset_filter["metadata"]
         compound_property = self.dataset_filter["compound_property"]
@@ -88,45 +91,125 @@ class OMol25Curation(DatasetCuration):
 
         # metadata prefilter
         categories = metadata["category"]
-        if categories is not None:
+        if categories:
             if data["data_id"] not in categories:
                 return False
 
         # compound property
-        if self._prefilter_permitted_atomic_numbers is not None:
+        if self._prefilter_permitted_atomic_numbers:
             if not set(row["numbers"].tolist()).issubset(
                     self._prefilter_permitted_atomic_numbers
             ):
                 return False
 
         total_charges = compound_property["total_charge"]["total_charge"]
-        if total_charges is not None:
+        if total_charges:
             if data["charge"] not in total_charges:
                 return False
 
         spin_multiplicities = compound_property["total_charge"]["spin_multiplicity"]
-        if spin_multiplicities is not None:
+        if spin_multiplicities:
             if data["spin"] not in spin_multiplicities:
                 return False
 
         maximum_number_of_atoms = compound_property["number_of_atoms"][
             "maximum_number_of_atoms"
         ]
-        if maximum_number_of_atoms is not None:
+        if maximum_number_of_atoms:
             if data["num_atoms"] > maximum_number_of_atoms:
                 return False
 
         # otherwise passed all filters
         return True
 
-    def _process_source_dataset(
+    def _process_downloaded(
             self,
-            local_path_dir: str,
-            name: str,
+            source_dataset_paths: list,
     ) -> SourceDataset:
+        import zlib
 
-        dataset = SourceDataset()
+        import lmdb
+        from ase.io.jsonio import decode
+        from tqdm import tqdm
 
+        from modelforge.curate import (
+            AtomicNumbers,
+            Energies,
+            Forces,
+            MetaData,
+            Positions,
+            SpinMultiplicitiesPerSystem,
+            TotalCharge,
+        )
+
+        dataset = SourceDataset(
+            name=self.dataset_name,
+            local_db_dir=self.local_cache_dir,
+            append_property=True,
+        )
+
+        # same molecules in different categories will be 2 records
+        # same atom list (order matters), same record
+        record_names = {}
+
+        for path in source_dataset_paths:
+            env = lmdb.open(
+                path,
+                subdir=False,
+                readonly=True,
+                lock=False,
+                readahead=False,
+                meminit=False,
+            )
+
+            with env.begin() as transaction:
+                for key, value in tqdm(transaction.cursor(), total=env.stat()["entries"]):
+                    if not key.isdigit():
+                        continue
+                    row = decode(zlib.decompress(value).decode())
+
+                    # apply prefilter
+                    if not self._pass_prefilter(row):
+                        continue
+
+                    data = row["data"]
+                    properties = [
+                        Positions(
+                            value=row["positions"].reshape(1, -1, 3), units="angstrom"
+                        ),
+                        Energies(value=np.array([[row["energy"]]]), units=unit.eV),
+                        Forces(
+                            value=row["forces"].reshape(1, -1, 3),
+                            units=unit.eV / unit.angstrom,
+                        ),
+                        TotalCharge(
+                            value=np.array([[data["charge"]]]),
+                            units="elementary_charge",
+                        ),
+                        SpinMultiplicitiesPerSystem(value=np.array([[data["spin"]]])),
+                    ]
+
+                    # create a key for the molecule
+                    molecule_key = (data["data_id"], tuple(row["numbers"].tolist()))
+
+                    if molecule_key not in record_names:
+                        name = f"{data['data_id']}_{data['composition']}_m{len(record_names)}"
+                        record_names[molecule_key] = name
+                        record = Record(name=name, append_property=True)
+                        record.add_properties(
+                            [
+                                AtomicNumbers(value=row["numbers"].reshape(-1, 1)),
+                                MetaData(name="composition", value=data["composition"]),
+                                MetaData(name="category", value=data["data_id"]),
+                            ]
+                            + properties
+                        )
+                        dataset.add_record(record)
+                    else:
+                        dataset.add_properties(
+                            name=record_names[molecule_key], properties=properties
+                        )
+                    env.close()
 
         return dataset
 
@@ -142,9 +225,11 @@ class OMol25Curation(DatasetCuration):
 
         Examples
         --------
-        >>> omol25_val_data = OMol25Curation(local_cache_dir="~/datasets/omol25")
+        >>> omol25_val_data = OMol25Curation(source_dataset_paths=["neutral_val/data0000.aselmdb", ])
         >>> omol25_val_data.process()
 
         """
 
-        self.dataset = self._process_source_dataset()
+        self.dataset = self._process_downloaded(
+            self.source_dataset_paths,
+        )

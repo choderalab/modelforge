@@ -1,20 +1,27 @@
 from loguru import logger
 
-from modelforge.curate import SourceDataset
+from openff.units import unit
+
+from modelforge.curate import Record, SourceDataset
 from modelforge.curate.datasets.curation_basecass import DatasetCuration
+
 
 class OMol25Curation(DatasetCuration):
     def _init_dataset_parameters(self):
         from importlib import resources
-        from modelforge.curate.datasets import yaml_files
+
+        import toml
         import yaml
 
-        yaml_file = resources.files(yaml_files) / "omol25_curation.yaml"
+        from modelforge.curate.datasets import yaml_files
+
+        yaml_file = str(resources.files(yaml_files) / "omol25_curation.yaml")
+        toml_file = str(resources.files(yaml_files) / "omol25_filter.toml")
         logger.debug(f"Loading config data from {yaml_file}")
         with open(yaml_file, "r") as file:
             data_inputs = yaml.safe_load(file)
 
-        assert data_inputs["dataset_name"].startwith("omol25")
+        assert data_inputs["dataset_name"] == "omol25"
 
         if self.version_select == "latest":
             self.version_select = data_inputs["latest"]
@@ -26,14 +33,29 @@ class OMol25Curation(DatasetCuration):
         self.dataset_md5_checksums = data_inputs[self.version_select][
             "dataset_md5_checksums"
         ]
-        self.dataset_filenames = data_inputs[self.version_select]["dataset_filenames"]
-        self.dataset_lengths = data_inputs[self.version_select]["dataset_lengths"]
+
+        # read filter related configs as a dictionary
+        logger.debug(f"Loading pre-filtering config from {toml_file}")
+        with open(toml_file, "r") as file:
+            self.dataset_filter = toml.load(file)
 
         logger.debug(
             f"Dataset: {self.version_select} version: {data_inputs[self.version_select]["version"]}"
         )
 
-    def _calculate_reference_charge(self, smiles: str) -> unit.Quantity:
+    def _pass_prefilter(self, record: Record) -> bool:
+        """
+        Takes a record and verify if the record pass the pre-filtering criteria.
+
+        Parameters
+        ----------
+        record : Record
+            the record passed to the filters
+        Returns
+        -------
+        bool
+            if the record pass the pre-filtering criteria
+        """
         pass
 
     def _process_source_dataset(

@@ -1,3 +1,8 @@
+# This toml file configs the pre-filtering of OMol25.
+# It applies on a per-record basis, meaning each record
+# needs to pass this filter before going into the
+# curated dataset.
+
 ################
 [dataset]
 dataset_name = "omol25"

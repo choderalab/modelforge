@@ -1,12 +1,21 @@
-dataset_name: omol25_val
-latest: v_0
-v_0:
+dataset_name: omol25
+latest: neutral_training_v_0
+neutral_validation_v_0:
   version: 0
-  notes: OMol25
+  notes: OMol25 neutral validation
   source_dataset_paths:
-    - /Users/syan/workdir/modelforge/modelforge-curate/modelforge/curate/.cache/data0042.aselmdb
+    - /Users/syan/workdir/modelforge/modelforge-curate/modelforge/curate/.cache/neutral_val/data0000.aselmdb
+    - /Users/syan/workdir/modelforge/modelforge-curate/modelforge/curate/.cache/neutral_val/data0042.aselmdb
   dataset_md5_checksum:
+    - aefa0d0ab4c19c229a7479f703e717bb
     - 7b3b845075f2acf4da0f724d618a88ce
-  dataset_length:
-    - 27697
-  dataset_filename: omol25-val-0.0.1.hdf5
+
+neutral_training_v_0:
+  version: 0
+  notes: OMol25 neutral training
+  source_dataset_paths:
+    - /Users/syan/workdir/modelforge/modelforge-curate/modelforge/curate/.cache/neutral_train/data0043.aselmdb
+    - /Users/syan/workdir/modelforge/modelforge-curate/modelforge/curate/.cache/neutral_train/data0044.aselmdb
+  dataset_md5_checksum:
+    - efeb8946f6f59b35568e2b00bc5a0a00
+    - 26005426979792bd728e63be24c40edc

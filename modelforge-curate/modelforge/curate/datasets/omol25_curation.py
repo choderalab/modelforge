@@ -1,3 +1,4 @@
+import os
 from loguru import logger
 
 from openff.units import unit
@@ -7,6 +8,21 @@ from modelforge.curate.datasets.curation_basecass import DatasetCuration
 
 
 class OMol25Curation(DatasetCuration):
+    def __init__(
+            self,
+            source_dataset_dir: str,
+            dataset_name: str = "omol25",
+            local_cache_dir: str = "./datasets_cache",
+            version_select: str = "latest",
+    ):
+        self.source_dataset_dir = source_dataset_dir
+        super().__init__(
+            dataset_name=dataset_name,
+            local_cache_dir=local_cache_dir,
+            version_select=version_select,
+        )
+
+
     def _init_dataset_parameters(self):
         from importlib import resources
 
@@ -27,8 +43,9 @@ class OMol25Curation(DatasetCuration):
             self.version_select = data_inputs["latest"]
             logger.debug(f"Latest version: {self.version_select}")
 
-        self.source_dataset_paths = data_inputs[self.version_select][
-            "source_dataset_paths"
+        self.source_dataset_paths = [
+            os.path.join(self.source_dataset_dir, path)
+            for path in data_inputs[self.version_select]["source_dataset_paths"]
         ]
         self.dataset_md5_checksums = data_inputs[self.version_select][
             "dataset_md5_checksums"

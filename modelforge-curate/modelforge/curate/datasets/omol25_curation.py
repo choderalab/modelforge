@@ -4,7 +4,7 @@ from loguru import logger
 from openff.units import unit
 
 from modelforge.curate import Record, SourceDataset
-from modelforge.curate.datasets.curation_basecass import DatasetCuration
+from modelforge.curate.datasets.curation_baseclass import DatasetCuration
 
 
 class OMol25Curation(DatasetCuration):
@@ -58,10 +58,12 @@ class OMol25Curation(DatasetCuration):
 
         # the prefilter permitted elements should stay in this namespace
         # the curation base class will handle another element filter when saving to hdf5
-        prefilter_permitted_elements = self.dataset_filter["compound_properties"]["elements"]["include"]
-        self._prefilter_permitted_atomic_numbers = self._convert_element_list_to_atomic_numbers(
-            prefilter_permitted_elements,
-        ).tolist()
+        prefilter_permitted_elements = self.dataset_filter["compound_property"]["elements"]["include"]
+        self._prefilter_permitted_atomic_numbers = set(
+            self._convert_element_list_to_atomic_numbers(
+                prefilter_permitted_elements,
+            ).tolist()
+        )
 
         logger.debug(
             f"Dataset: {self.version_select} version: {data_inputs[self.version_select]["version"]}"
@@ -80,7 +82,42 @@ class OMol25Curation(DatasetCuration):
         bool
             if the record pass the pre-filtering criteria
         """
-        pass
+        metadata = self.dataset_filter["metadata"]
+        compound_property = self.dataset_filter["compound_property"]
+        data = row["data"]
+
+        # metadata prefilter
+        categories = metadata["category"]
+        if categories is not None:
+            if data["data_id"] not in categories:
+                return False
+
+        # compound property
+        if self._prefilter_permitted_atomic_numbers is not None:
+            if not set(row["numbers"].tolist()).issubset(
+                    self._prefilter_permitted_atomic_numbers
+            ):
+                return False
+
+        total_charges = compound_property["total_charge"]["total_charge"]
+        if total_charges is not None:
+            if data["charge"] not in total_charges:
+                return False
+
+        spin_multiplicities = compound_property["total_charge"]["spin_multiplicity"]
+        if spin_multiplicities is not None:
+            if data["spin"] not in spin_multiplicities:
+                return False
+
+        maximum_number_of_atoms = compound_property["number_of_atoms"][
+            "maximum_number_of_atoms"
+        ]
+        if maximum_number_of_atoms is not None:
+            if data["num_atoms"] > maximum_number_of_atoms:
+                return False
+
+        # otherwise passed all filters
+        return True
 
     def _process_source_dataset(
             self,

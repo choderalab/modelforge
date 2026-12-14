@@ -11,7 +11,7 @@ dataset_name = "omol25"
 
 ################
 [metadata]
-category = ["spice"]
+category = ["spice", "ani2x"]
 ################
 
 

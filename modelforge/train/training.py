@@ -2043,6 +2043,7 @@ class PotentialTrainer:
                 tags=self._generate_tags(
                     self.training_parameter.experiment_logger.wandb_configuration.tags
                 ),
+                id=self.training_parameter.experiment_logger.wandb_configuration.run_id,
                 notes=self.training_parameter.experiment_logger.wandb_configuration.notes,
                 name=experiment_name,
             )

@@ -160,6 +160,7 @@ class WandbConfig(ParametersBase):
     job_type: Optional[str]
     tags: Optional[List[str]]
     notes: Optional[str]
+    run_id: Optional[str] = None
 
 
 class SchedulerConfigBase(ParametersBase):

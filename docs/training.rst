@@ -431,6 +431,7 @@ The script, along with a default configuration TOML file, can be found in the `s
 The recommended method for training models is through the `perform_training.py`` script. This script automates the training process by reading the TOML configuration files, which define the potential (model), dataset, training routine, and runtime environment. The script then initializes a Trainer class from PyTorch Lightning, which handles the training loop, gradient updates, and evaluation metrics. During training, the model is optimized on the specified dataset according to the defined potential and training routine. After training completes, the script outputs performance metrics on the validation and test sets, providing insights into the model's accuracy and generalization.
 
 Additionally, the script saves the trained model with checkpoint files in the directory specified by the `[save_dir]`` field in the runtime section of the TOML file, enabling you to resume training or use the potential model for inference later.
+If restarting a run logged to Weights and Biases, you can specify the `run_id` in the wandb configuration in the file to avoid it creating a separate directory when restarting; note, you would need to specify the path to the associated checkpoint file.
 
 To initiate the training process, execute the following command in your terminal (inside the `scripts` directory):
 
